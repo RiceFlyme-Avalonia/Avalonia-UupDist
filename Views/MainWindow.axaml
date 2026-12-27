@@ -1,0 +1,641 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="UupDist.Views.MainWindow"
+        Title="UUP 系统分发工具"
+        Width="980" Height="830"
+        MinWidth="900" MinHeight="720"
+        Background="#EEF1F5"
+        FontFamily="微软雅黑" FontSize="13">
+
+  <!-- 外层：配置滚动区（受限高度，可上下滑动）+ 日志区 + 按钮行 -->
+  <Grid RowDefinitions="*,Auto" Margin="16" RowSpacing="12">
+
+    <Grid Row="0" RowDefinitions="*,Auto">
+
+      <!-- 配置面板：独立 ScrollViewer，内容超出时内部竖向滚动，不溢出遮挡 -->
+      <Border Grid.Row="0" Background="White" BorderBrush="#E6E8EC" BorderThickness="1"
+              CornerRadius="12" Padding="16">
+        <Border.Effect>
+          <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="8" Opacity="0.08" Color="#000000"/>
+        </Border.Effect>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <DockPanel>
+            <TabControl x:Name="tabs">
+              <TabItem Header="在线 UUP 制作">
+                <StackPanel x:Name="panelOnline" Spacing="12">
+
+              <!-- 本地脚本兜底块：置于组件精简上方，全宽展示 -->
+              <Border x:Name="panelLocalFallback" Background="#F7F8FA"
+                      BorderBrush="#E6E8EC" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                <StackPanel Spacing="6">
+                  <TextBlock Foreground="#646464" FontSize="12" TextWrapping="Wrap"
+                             Text="在线查询不到构建时，可从 uupdump.net 下载创建脚本并解压，选择解压好的 uup_download_windows.cmd，工具自动读取构建号、架构、语言与版本清单。"/>
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBox x:Name="txtLocalScript" Grid.Column="0" PlaceholderText="选择本地 uup_download_windows.cmd 路径"/>
+                    <Button Grid.Column="1" x:Name="btnLocalBrowse" Classes="FlatButton" Content="浏览…" Padding="12,6"/>
+                    <Button Grid.Column="2" x:Name="btnLocalClear" Classes="FlatButton" Content="清除" Padding="12,6"/>
+                  </Grid>
+                  <TextBlock x:Name="lblLocalSummary" Foreground="#646464" FontSize="12" TextWrapping="Wrap" Text="尚未选择脚本"/>
+                </StackPanel>
+              </Border>
+
+              <!-- 本地成品 ISO 精简块：直接选择已生成的 ISO，跳过在线下载与转换器 -->
+              <Border x:Name="panelLocalIso" Background="#F7F8FA"
+                      BorderBrush="#E6E8EC" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                <StackPanel Spacing="6">
+                  <TextBlock Foreground="#646464" FontSize="12" TextWrapping="Wrap"
+                             Text="选择之前生成的成品 ISO（.iso），工具将直接解包 install.wim 执行驱动注入、无人值守、组件精简与清理后重封，无需在线下载；源 ISO 保留不删除。"/>
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBox x:Name="txtLocalIsoPath" Grid.Column="0" PlaceholderText="选择本地成品 ISO 路径"/>
+                    <Button Grid.Column="1" x:Name="btnLocalIsoBrowse" Classes="FlatButton" Content="浏览…" Padding="12,6"/>
+                    <Button Grid.Column="2" x:Name="btnLocalIsoClear" Classes="FlatButton" Content="清除" Padding="12,6"/>
+                  </Grid>
+                  <TextBlock x:Name="lblLocalIsoSummary" Foreground="#646464" FontSize="12" TextWrapping="Wrap" Text="尚未选择 ISO"/>
+                </StackPanel>
+              </Border>
+
+              <!-- 主三列：版本选择 / 高级配置 / 商店 APP -->
+              <Grid ColumnDefinitions="230,260,*" ColumnSpacing="16">
+                <!-- 第一列：版本选择 -->
+                <StackPanel Grid.Column="0" Spacing="8">
+                  <TextBlock Text="Windows 版本" Foreground="#646464" FontSize="12"/>
+                  <ComboBox x:Name="cmbWinVersion" SelectedIndex="6">
+                    <ComboBoxItem Content="Win11 26H2-Experimental"/>
+                    <ComboBoxItem Content="Win11 26H2"/>
+                    <ComboBoxItem Content="Win11 26H1"/>
+                    <ComboBoxItem Content="Win11 25H2-Beta"/>
+                    <ComboBoxItem Content="Win11 25H2"/>
+                    <ComboBoxItem Content="Win11 24H2-Beta"/>
+                    <ComboBoxItem Content="Win11 24H2"/>
+                    <ComboBoxItem Content="Win11 23H2"/>
+                    <ComboBoxItem Content="Win11 22H2"/>
+                    <ComboBoxItem Content="Server 24H2"/>
+                    <ComboBoxItem Content="Server 23H2"/>
+                    <ComboBoxItem Content="Server 22H2"/>
+                    <ComboBoxItem Content="Server 21H2"/>
+                    <ComboBoxItem Content="Win10 22H2"/>
+                    <ComboBoxItem Content="Win10 21H2"/>
+                    <ComboBoxItem Content="Win10 1809"/>
+                  </ComboBox>
+
+                  <TextBlock Text="最新构建" Foreground="#646464" FontSize="12" Margin="0,8,0,0"/>
+                  <ComboBox x:Name="cmbBuild"/>
+
+                  <TextBlock Text="语言" Foreground="#646464" FontSize="12" Margin="0,8,0,0"/>
+                  <ComboBox x:Name="cmbLang"/>
+
+                  <TextBlock Text="版本选择（多选）" Foreground="#646464" FontSize="12" Margin="0,12,0,0"/>
+                  <CheckBox x:Name="chkCoreCountry" Content="家庭中文版"/>
+                  <CheckBox x:Name="chkProfessional" Content="专业版" IsChecked="True"/>
+                  <CheckBox x:Name="chkEnterprise" Content="企业版"/>
+                  <CheckBox x:Name="chkWorkstation" Content="专业工作站版"/>
+                  <CheckBox x:Name="chkIoTEnterprise" Content="IoT 企业版"/>
+                </StackPanel>
+
+                <!-- 第二列：高级配置 -->
+                <StackPanel Grid.Column="1" Spacing="8">
+                  <TextBlock Text="高级配置" Foreground="#646464" FontSize="12"/>
+                  <CheckBox x:Name="chkResetBase" Content="清理镜像基线" IsChecked="True"/>
+                  <CheckBox x:Name="chkLCUwinre" Content="集成 LCU 到 WinRE" IsChecked="True"/>
+                  <CheckBox x:Name="chkUpdtBootFiles" Content="更新引导文件" IsChecked="True"/>
+                  <CheckBox x:Name="chkSkipEdge" Content="不集成 Edge 浏览器" IsChecked="True"/>
+                  <CheckBox x:Name="chkSkipApps" Content="不集成商店应用" IsChecked="True"/>
+                  <CheckBox x:Name="chkCustomList" Content="使用自定义 APP 清单 CustomAppsList.txt" IsChecked="False"/>
+                  <CheckBox x:Name="chkNetFx3" Content="集成 .Net 3.5（开启会导致清理镜像基线失败）"/>
+                  <CheckBox x:Name="chkwim2esd" Content="转换为 ESD 高压缩"/>
+                  <CheckBox x:Name="chkCompact" Content="Compact OS 压缩"/>
+                </StackPanel>
+
+                <!-- 第三列：商店 APP（固定高度内部滚动） -->
+                <DockPanel Grid.Column="2">
+                  <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                    <TextBlock Grid.Column="0" Text="商店 APP（勾选=保留）" Foreground="#646464" FontSize="12" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="cmbAppsLevel" Grid.Column="1" SelectedIndex="1" MinWidth="170" VerticalAlignment="Center">
+                      <ComboBoxItem Content="0：所有应用"/>
+                      <ComboBoxItem Content="1：商店+Defender+WinGet"/>
+                      <ComboBoxItem Content="2：+照片/相机/记事本/画图"/>
+                      <ComboBoxItem Content="3：+终端/邮件/Clipchamp"/>
+                      <ComboBoxItem Content="4：+媒体应用"/>
+                    </ComboBox>
+                  </Grid>
+                  <ListBox x:Name="lstApps" Height="360" VerticalAlignment="Top" HorizontalAlignment="Stretch"
+                           Background="White" BorderBrush="#E0E0E0" BorderThickness="1" Padding="4"/>
+                </DockPanel>
+              </Grid>
+
+              <!-- 组件精简：三列均分横向流，占满左右空白，文字自动换行 -->
+              <StackPanel Spacing="8">
+                <TextBlock Text="组件精简" Foreground="#646464" FontSize="12"/>
+                <UniformGrid Columns="3" ColumnSpacing="16" RowSpacing="8">
+                  <CheckBox x:Name="chkRemoveOneDrive" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="移除 OneDrive" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveCortana" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="移除 Cortana / 语音助手" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveWidgets" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="移除小组件" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveTeams" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="移除 Teams" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveFeedbackHub" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="移除反馈中心" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableBackgroundApps" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁止应用后台自动运行" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableTelemetry" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用遥测" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableAdvertising" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用广告与建议" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableCloudSearch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭云搜索建议" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableErrorReporting" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用错误报告" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableRetailDemo" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用零售演示" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableMapsService" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用地图服务" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableMailSync" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用邮件/日历同步" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveXboxApp" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="移除 Xbox 应用 / Game Bar" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveXboxIdentity" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="移除 Xbox 身份提供" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveXboxNetwork" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="移除 Xbox 网络组件" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveOptionalFoD" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="移除非必要可选功能（步骤记录器/无线显示/旧播放器）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveOptionalPackages" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="精简可选系统组件包（高级，保守清单）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveSmartScreen" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭 SmartScreen" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRemoveDefender" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="移除 Defender 组件（高风险，默认关）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                </UniformGrid>
+              </StackPanel>
+
+              <!-- 垃圾清理：镜像内缓存/日志残留细类，三列均分 -->
+              <StackPanel Spacing="8">
+                <TextBlock Text="垃圾清理（镜像内残留）" Foreground="#646464" FontSize="12"/>
+                <UniformGrid Columns="3" ColumnSpacing="16" RowSpacing="8">
+                  <CheckBox x:Name="chkCleanEventLogs" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="清理事件日志残留" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkCleanUpdateCache" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="清理更新下载缓存" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkCleanShaderCache" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="清理着色器 / DX 缓存" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkCleanDefenderTemp" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="清理 Defender 扫描历史" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkCleanIsoRedundant" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="删除 ISO 冗余目录（support / sources\sxs / _wim_tag）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                </UniformGrid>
+              </StackPanel>
+
+              <!-- 系统优化（对标 Dism++；策略/体验类，不删组件包） -->
+              <StackPanel Spacing="8">
+                <TextBlock Text="系统优化（Dism++）" Foreground="#646464" FontSize="12"/>
+                <UniformGrid Columns="3" ColumnSpacing="16" RowSpacing="8">
+                  <CheckBox x:Name="chkDisableReservedStorage" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭系统保留存储" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableDeviceEncryption" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁止设备自动加密（BitLocker）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableFastStartup" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭快速启动" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableNotifications" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用通知中心 / 推送通知" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableGameBar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用 Game Bar 与游戏录制" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableDeliveryOptimization" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭传送优化（P2P 分发）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableSystemRestore" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用系统还原（谨慎）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableTextSuggestions" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭文字输入 / 墨迹建议" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                </UniformGrid>
+
+                <!-- 开始菜单与体验 -->
+                <TextBlock Text="开始菜单与体验" Foreground="#646464" FontSize="12" Margin="0,4,0,0"/>
+                <UniformGrid Columns="3" ColumnSpacing="16" RowSpacing="8">
+                  <CheckBox x:Name="chkStartMenuSuggestionsOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="开始菜单不显示建议" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkLockScreenSpotlightOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭锁屏聚焦推广" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkStartMenuMorePinned" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="开始菜单显示更多固定项" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkStartMenuFrequentAppsOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="开始菜单不显示常用应用" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkTipsSuggestionsOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭“获取技巧和建议”" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkHighlightNewAppsOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="不突出显示新安装程序" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkAutoInstallRecommendedOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁止自动安装推荐应用" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkStorePromotionOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭商店应用推广" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                </UniformGrid>
+
+                <!-- 资源管理器 -->
+                <TextBlock Text="资源管理器" Foreground="#646464" FontSize="12" Margin="0,4,0,0"/>
+                <UniformGrid Columns="3" ColumnSpacing="16" RowSpacing="8">
+                  <CheckBox x:Name="chkExplorerOpenToPc" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="打开资源管理器显示此电脑" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkShowFileExtensions" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="显示文件扩展名" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkShowHiddenFiles" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="显示隐藏文件与受保护系统文件" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkAutoPlayOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁止自动播放" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkQuickAccessFrequentOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="快速访问不显示常用文件夹" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkQuickAccessRecentOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="快速访问不显示最近使用文件" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkExplorerCompactView" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="资源管理器紧凑视图" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkExplorerCheckboxesOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="资源管理器关闭复选框" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkClassicContextMenu" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="启用经典右键菜单（更多选项）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkExplorerSeparateProcess" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="单独进程打开文件夹窗口" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkExplorerFullPath" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="标题栏显示完整路径" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkExplorerFileSizeInfoTip" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="显示文件大小信息提示" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkExplorerStatusBar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="资源管理器显示状态栏" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                </UniformGrid>
+
+                <!-- 任务栏与桌面图标 -->
+                <TextBlock Text="任务栏与桌面图标" Foreground="#646464" FontSize="12" Margin="0,4,0,0"/>
+                <UniformGrid Columns="3" ColumnSpacing="16" RowSpacing="8">
+                  <CheckBox x:Name="chkHideTaskViewButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="隐藏任务视图按钮" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkNotificationCenterOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="隐藏操作中心 / 通知中心" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkTaskbarCombineFull" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="任务栏占满时合并" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkHidePeopleBand" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="隐藏任务栏人脉" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkTaskbarClockSeconds" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="任务栏时钟显示秒" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkTaskbarAlignLeft" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="任务栏按钮居左" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkTaskbarSearchIcon" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="任务栏搜索仅显示图标" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkSearchEnhanced" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="搜索查找使用增强模式" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkShowTaskbarDesktopButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="任务栏末端显示“显示桌面”" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkShowAccentTitleBars" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="标题栏 / 任务栏显示主题色" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkShowThisPcIcon" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="桌面显示“此电脑”" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkShowRecycleBinIcon" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="桌面显示“回收站”" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkShowUserFolderIcon" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="桌面显示用户文件夹" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkShowNetworkIcon" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="桌面显示“网络”" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkShowControlPanelIcon" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="桌面显示“控制面板”" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkShowLibraryIcon" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="桌面显示“库”" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                </UniformGrid>
+
+                <!-- 更新 / 安全 / 服务（机器侧；写离线 SOFTWARE/SYSTEM hive） -->
+                <TextBlock Text="更新 / 安全 / 服务" Foreground="#646464" FontSize="12" Margin="0,4,0,0"/>
+                <UniformGrid Columns="3" ColumnSpacing="16" RowSpacing="8">
+                  <CheckBox x:Name="chkDisableUpdateDrivers" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="驱动不随质量更新下发" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableMrtThroughWua" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="恶意删除工具不通过 WU 提供" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableUpdateRebootNotifications" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用更新重启通知" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkUacInstallerDetectionOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="UAC 关闭安装程序检测" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkUacPromptUserSecureDesktop" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="普通用户安全桌面提示凭据" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkUacPromptAdminElevate" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="管理员不提示直接提升" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableRemoteRegistry" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用远程注册表服务" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableDiagnosticPolicy" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用诊断策略服务（DPS）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableHomeGroup" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用家庭组服务" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableDefaultShares" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭默认隐藏共享" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableSmb1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用 SMB1 协议" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkEnableGpuScheduling" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="启用 GPU 硬件加速计划" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkEnableBypassNro" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="绕过联网 OOBE（BypassNRO）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkEnableStorageSense" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="启用存储感知并清理临时文件" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkRestartAppsOff" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="注销/重启后不重开已应用" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableRemoteAssistance" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="关闭远程协助" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkDisableCompatAssistant" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="禁用兼容性助手（PcaSvc）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                </UniformGrid>
+              </StackPanel>
+
+              <StackPanel Spacing="8">
+                <TextBlock Text="无人值守 / 预置文件" Foreground="#646464" FontSize="12"/>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBox x:Name="txtUnattendAccount" Grid.Column="0" PlaceholderText="普通管理员账户名（默认 User）"/>
+                  <TextBox x:Name="txtTimeZone" Grid.Column="1" PlaceholderText="时区（默认 China Standard Time）"/>
+                </Grid>
+                <UniformGrid Columns="3" ColumnSpacing="16" RowSpacing="8">
+                  <CheckBox x:Name="chkSkipOobe" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="跳过 OOBE 与 EULA 页面" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkHidePrivacy" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="隐藏隐私设置建议" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkCreateStandardAdminAccount" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="创建普通管理员账户（上方账户名）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkBypassHwChecks" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="绕过 TPM/安全启动/CPU/RAM 校验" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkEnableRdp" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="启用远程桌面（RDP）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                  <CheckBox x:Name="chkEnableAdminAccount" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top">
+                    <CheckBox.Content><TextBlock Text="启用内置 Administrator（密码永不过期）" TextWrapping="Wrap"/></CheckBox.Content>
+                  </CheckBox>
+                </UniformGrid>
+
+                <Separator Margin="0,6,0,2"/>
+                <TextBlock Text="驱动注入（芯片组 / 磁盘控制器 / 网卡 / 无线网卡）" Foreground="#646464" FontSize="12"/>
+                <CheckBox x:Name="chkAddDrivers" Content="启用驱动注入"/>
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                  <TextBox x:Name="txtDriverDir" Grid.Column="0" PlaceholderText="驱动目录（可选，可先导出本机驱动到此）"/>
+                  <Button Grid.Column="1" x:Name="btnDriverBrowse" Classes="FlatButton" Content="浏览…" Padding="12,6"/>
+                  <Button Grid.Column="2" x:Name="btnEnumDrivers" Classes="FlatButton" Content="枚举驱动" Padding="12,6"/>
+                  <Button Grid.Column="3" x:Name="btnExportSelectedDrivers" Classes="FlatButton" Content="导出选定" Padding="12,6"/>
+                  <Button Grid.Column="4" x:Name="btnExportDrivers" Classes="FlatButton" Content="导出全部" Padding="12,6"/>
+                </Grid>
+                <ListBox x:Name="lstDrivers" Height="120" Margin="0,6,0,0" SelectionMode="Single"/>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBox x:Name="txtCustomizeDir" Grid.Column="0" PlaceholderText="预置文件目录（可选）"/>
+                  <Button Grid.Column="1" x:Name="btnCustomizeBrowse" Classes="FlatButton" Content="浏览…" Padding="12,6"/>
+                </Grid>
+
+                <Separator Margin="0,6,0,2"/>
+                <TextBlock Text="后期任务（文件复制 / 命令脚本 / 注册表导入 / 静默安装）" Foreground="#646464" FontSize="12"/>
+                <ListBox x:Name="lstPostSetup" Height="92" Margin="0,6,0,0" SelectionMode="Single"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,6,0,0">
+                  <Button x:Name="btnTaskAdd" Classes="FlatButton" Content="添加" Padding="12,6"/>
+                  <Button x:Name="btnTaskDelete" Classes="FlatButton" Content="删除" Padding="12,6"/>
+                  <Button x:Name="btnTaskUp" Classes="FlatButton" Content="上移" Padding="12,6"/>
+                  <Button x:Name="btnTaskDown" Classes="FlatButton" Content="下移" Padding="12,6"/>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,6,0,0">
+                  <TextBox x:Name="txtTaskName" Grid.Column="0" PlaceholderText="任务名称"/>
+                  <CheckBox x:Name="chkTaskEnabled" Grid.Column="1" Content="启用" VerticalAlignment="Center"/>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,6,0,0">
+                  <ComboBox x:Name="cmbTaskTiming" Grid.Column="0" SelectedIndex="1">
+                    <ComboBoxItem Content="离线镜像内（登录前 specialize）"/>
+                    <ComboBoxItem Content="进桌面首登（FirstLogon）"/>
+                  </ComboBox>
+                  <ComboBox x:Name="cmbTaskKind" Grid.Column="1" SelectedIndex="1">
+                    <ComboBoxItem Content="复制文件到镜像"/>
+                    <ComboBoxItem Content="执行命令 / 脚本"/>
+                    <ComboBoxItem Content="导入注册表 (.reg)"/>
+                    <ComboBoxItem Content="静默安装程序"/>
+                  </ComboBox>
+                </Grid>
+                <Grid x:Name="rowTaskSource" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,6,0,0">
+                  <TextBox x:Name="txtTaskSource" Grid.Column="0" PlaceholderText="源文件"/>
+                  <Button Grid.Column="1" x:Name="btnTaskSourceBrowse" Classes="FlatButton" Content="浏览…" Padding="12,6"/>
+                </Grid>
+                <TextBox x:Name="txtTaskTarget" Margin="0,6,0,0" PlaceholderText="镜像目标路径"/>
+                <TextBox x:Name="txtTaskArgs" Margin="0,6,0,0" PlaceholderText="参数"/>
+              </StackPanel>
+                </StackPanel>
+              </TabItem>
+
+              <!-- ===== LTSC 补丁更新面板 ===== -->
+              <TabItem Header="LTSC 补丁更新">
+                <StackPanel x:Name="panelLtsc" Spacing="10">
+              <TextBlock Text="原版镜像（LTSC / IoT LTSC 2024 原版 ISO）" Foreground="#646464" FontSize="12"/>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="txtLtscIso" Grid.Column="0" PlaceholderText="选择本地原版 LTSC 镜像 ISO 路径"/>
+                <Button Grid.Column="1" x:Name="btnLtscBrowse" Classes="FlatButton" Content="浏览…" Padding="12,6"/>
+              </Grid>
+              <TextBlock Foreground="#8A8A8A" FontSize="11" TextWrapping="Wrap"
+                         Text="Win11 IoT LTSC 2024、Win10 LTSC 2021 评估版可在微软评估中心下载；Enterprise LTSC 2024 需批量授权镜像。脚本在线集成最新补丁后重封 ISO。"/>
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button x:Name="btnEvalLink" Classes="FlatButton" Padding="0,4" HorizontalAlignment="Left"
+                        Content="Win11 IoT LTSC 2024 评估版 ↗"/>
+                <Button x:Name="btnEvalLinkWin10" Classes="FlatButton" Padding="0,4" HorizontalAlignment="Left"
+                        Content="Win10 LTSC 2021 评估版 ↗"/>
+              </StackPanel>
+
+              <TextBlock Text="补丁与镜像选项" Foreground="#646464" FontSize="12" Margin="0,4,0,0"/>
+              <UniformGrid Columns="3" ColumnSpacing="16" RowSpacing="8">
+                <CheckBox x:Name="chkLtscNet35" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top" Content="集成 .NET Framework 3.5"/>
+                <CheckBox x:Name="chkLtscWim2Esd" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top" Content="转换为 ESD 高压缩"/>
+                <CheckBox x:Name="chkLtscAutoStart" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top" Content="自动开始集成"/>
+                <CheckBox x:Name="chkLtscFix" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top" Content="修复 LTSC 库文件"/>
+                <CheckBox x:Name="chkLtscNetFx481" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top" Content="集成 .NET Framework 4.8.1"/>
+                <CheckBox x:Name="chkLtscNoSuggApp" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top" Content="禁止安装第三方 App"/>
+                <CheckBox x:Name="chkLtscNoSuggTip" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top" Content="禁用建议提示与功能"/>
+                <CheckBox x:Name="chkLtscNoRestStorage" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top" Content="禁用保留存储空间"/>
+                <CheckBox x:Name="chkLtscNoGameBar" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top" Content="禁用游戏栏"/>
+                <CheckBox x:Name="chkLtscOobeBypass" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Top" Content="启用本地账号（禁用在线账号）"/>
+              </UniformGrid>
+                </StackPanel>
+              </TabItem>
+
+              <!-- ===== 系统安装面板（复刻 AU3 _INSTALLWIZARDGUI） ===== -->
+              <TabItem Header="系统安装">
+                <StackPanel x:Name="panelSysInstall" Spacing="12">
+
+                  <!-- 1. 选择系统镜像 -->
+                  <Border Background="#F7F8FA" CornerRadius="8" Padding="12">
+                    <StackPanel Spacing="8">
+                      <TextBlock Text="1. 选择系统镜像（wim / esd / iso，iso 自动装载并定位 install.wim / install.esd）" FontWeight="SemiBold" FontSize="12"/>
+                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Button Grid.Column="0" x:Name="btnSysPick" Classes="FlatButton" Content="选择镜像…" Padding="12,6" MinWidth="120"/>
+                        <TextBox Grid.Column="1" x:Name="txtSysImage" IsReadOnly="True" PlaceholderText="未选择镜像"/>
+                        <Button Grid.Column="2" x:Name="btnSysClearImage" Classes="FlatButton" Content="清除" Padding="12,6"/>
+                      </Grid>
+                      <TextBlock x:Name="lblSysMount" Foreground="#1A7F37" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
+
+                  <!-- 2. 选择目标分区 -->
+                  <Border Background="#F7F8FA" CornerRadius="8" Padding="12">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0" Text="2. 选择目标分区" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" x:Name="btnRefreshParts" Classes="FlatButton" Content="刷新分区" Padding="12,6" MinWidth="110"/>
+                      </Grid>
+                      <TextBlock Text="引导分区（仅显示 FAT32 / ESP 且容量 ≥ 80MB）：" Foreground="#646464" FontSize="12"/>
+                      <ComboBox x:Name="cboBoot" MinWidth="360"/>
+                      <TextBlock Text="系统分区（仅显示 NTFS，将被格式化覆盖）：" Foreground="#646464" FontSize="12"/>
+                      <ComboBox x:Name="cboSys" MinWidth="360"/>
+                    </StackPanel>
+                  </Border>
+
+                  <!-- 3. 镜像索引 / 4. .NET 3.5 源 -->
+                  <Border Background="#F7F8FA" CornerRadius="8" Padding="12">
+                    <StackPanel Spacing="8">
+                      <TextBlock Text="3. 系统版本（镜像索引，含版本号与展开占用大小）" FontWeight="SemiBold" FontSize="12"/>
+                      <ComboBox x:Name="cboIndex" MinWidth="360"/>
+                      <TextBlock Text="4. .NET 3.5 安装源（留空则不集成；选择 sources\sxs 下的 cab 安装源文件）" Foreground="#646464" FontSize="12"/>
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Grid.Column="0" x:Name="txtNetSrc" PlaceholderText=".NET 3.5 cab 源文件（可选）"/>
+                        <Button Grid.Column="1" x:Name="btnNetBrowse" Classes="FlatButton" Content="浏览…" Padding="12,6" MinWidth="100"/>
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+
+                  <!-- 5. 无人值守 -->
+                  <Border Background="#F7F8FA" CornerRadius="8" Padding="12">
+                    <StackPanel Spacing="8">
+                      <TextBlock Text="5. 无人值守（启用 Administrator + 跳过 OOBE，自动进到桌面；留空则不使用）" FontWeight="SemiBold" FontSize="12"/>
+                      <ComboBox x:Name="cboUnattend" MinWidth="360" SelectedIndex="0">
+                        <ComboBoxItem Content="不使用（默认）"/>
+                        <ComboBoxItem Content="Windows 10"/>
+                        <ComboBoxItem Content="Windows 11"/>
+                        <ComboBoxItem Content="Windows Server"/>
+                        <ComboBoxItem Content="浏览自定义文件…"/>
+                      </ComboBox>
+                    </StackPanel>
+                  </Border>
+
+                  <TextBlock Text="提示：安装系统将格式化目标分区并重建引导，请提前备份数据！需要管理员权限。" Foreground="#B42318" FontSize="12" TextWrapping="Wrap"/>
+
+                  <TextBlock x:Name="lblSysStatus" Text="就绪" Foreground="#0E5F77" FontSize="12"/>
+                </StackPanel>
+              </TabItem>
+            </TabControl>
+          </DockPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- 日志面板：固定高度，内部滚动，不向上挤压配置区 -->
+      <Border Grid.Row="1" Background="White" BorderBrush="#E6E8EC" BorderThickness="1"
+              CornerRadius="12" Padding="12" Height="180">
+        <Border.Effect>
+          <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="8" Opacity="0.08" Color="#000000"/>
+        </Border.Effect>
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="日志输出" Foreground="#646464" FontSize="12" Margin="0,0,0,8"/>
+          <TextBox x:Name="txtLog" IsReadOnly="True" TextWrapping="Wrap"
+                   Background="#FAFAFA" FontFamily="Consolas" FontSize="12"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto" AcceptsReturn="True"/>
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <!-- 底部操作行：在线制作组与系统安装组互斥显示，系统安装页的按钮位于日志框下方 -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBlock x:Name="lblStatus" Grid.Column="0" Text="就绪" Foreground="#646464" VerticalAlignment="Center"/>
+
+      <StackPanel Grid.Column="1" x:Name="panelOnlineButtons" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button x:Name="btnCleanTemp" Classes="FlatButton" Content="清理临时文件" Padding="12,6"/>
+        <Button x:Name="btnCleanCache" Classes="FlatButton" Content="清理下载缓存" Padding="12,6"/>
+        <Button x:Name="btnCancel" Classes="FlatButton" Content="取消" Padding="12,6" IsEnabled="False"/>
+        <Button x:Name="btnStart" Classes="AccentButton" Content="开始制作 ISO" Padding="16,8"/>
+      </StackPanel>
+
+      <StackPanel Grid.Column="1" x:Name="panelSysButtons" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsVisible="False">
+        <Button x:Name="btnRepair" Classes="FlatButton" Content="修复引导" Padding="16,8" MinWidth="120"/>
+        <Button x:Name="btnSysInstall" Classes="AccentButton" Content="开始安装" Padding="18,8" MinWidth="140" FontWeight="SemiBold"/>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>

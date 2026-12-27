@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- 仅 Windows 桌面运行；UI 全走 Avalonia + AXAML，不启用 WinForms/WPF -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>UupDist</RootNamespace>
+    <AssemblyName>UupDist</AssemblyName>
+    <Version>1.0.37</Version>
+    <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>UUP 系统分发工具</Product>
+    <Description>UUP 在线版本查询、文件集下载与 ISO 转换工具（Avalonia 复刻）。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.5" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.5" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.5" />
+    <!-- 原生 WMI 客户端：分区枚举，替代 PowerShell CIM 调用（PE 无 PS 时去依赖） -->
+    <PackageReference Include="System.Management" Version="10.0.16" />
+  </ItemGroup>
+
+  <!-- 图标等资源：avares://UupDist/Assets/... -->
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <!--
+    裁剪保护：本程序集 Models 由 System.Text.Json 反序列化 API 响应，
+    裁剪静态分析看不到 JSON 属性绑定，会把只读属性元数据移除；整体扎根保留全部成员。
+  -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="UupDist" />
+    <!-- WMI 客户端内部经 COM 封装，扎根避免裁剪误删互操作成员。 -->
+    <TrimmerRootAssembly Include="System.Management" />
+  </ItemGroup>
+
+  <!-- 参考源码目录（tiny11builder/MSMG 研读材料）不参与本工程编译 -->
+  <ItemGroup>
+    <Compile Remove="refs\**\*.cs" />
+    <None Remove="refs\**\*" />
+  </ItemGroup>
+
+</Project>

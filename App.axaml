@@ -1,0 +1,100 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="UupDist.App">
+  <Application.Styles>
+    <FluentTheme />
+
+    <!-- 按钮基线：扁平、手型、内容居中 -->
+    <Style Selector="Button">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- 主按钮：强调蓝底白字，圆角 -->
+    <Style Selector="Button.AccentButton">
+      <Setter Property="Background" Value="#0078D4" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Button.AccentButton:pointerover">
+      <Setter Property="Background" Value="#1A86D9" />
+    </Style>
+    <Style Selector="Button.AccentButton:pressed">
+      <Setter Property="Background" Value="#0063B1" />
+    </Style>
+
+    <!-- 灰框按钮：面板底色 + 1px 边框，圆角；前景固定深字，禁用态也不被压成浅色 -->
+    <Style Selector="Button.FlatButton">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="#D0D0D0" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Foreground" Value="#28303C" />
+    </Style>
+    <Style Selector="Button.FlatButton /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="#28303C" />
+    </Style>
+    <Style Selector="Button.FlatButton:pointerover">
+      <Setter Property="Background" Value="#F2F4F7" />
+    </Style>
+
+    <!-- 下拉框/输入框紧凑内边距 -->
+    <Style Selector="ComboBox">
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Foreground" Value="#28303C" />
+    </Style>
+
+    <!-- 复选框：前景固定深字，模板内容部件穿透锁定；方框白底灰边；文字与方框垂直居中对齐 -->
+    <Style Selector="CheckBox">
+      <Setter Property="Foreground" Value="#28303C" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style Selector="CheckBox /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="#28303C" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="CheckBox /template/ Border#NormalRectangle">
+      <Setter Property="Background" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="#9AA3AF" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- 单选按钮：同复选框口径 -->
+    <Style Selector="RadioButton">
+      <Setter Property="Foreground" Value="#28303C" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="RadioButton /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="#28303C" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- 下拉弹出项：浅底深字，悬停/选中只换背景，前景保持深字 -->
+    <Style Selector="ComboBoxItem">
+      <Setter Property="Foreground" Value="#28303C" />
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover">
+      <Setter Property="Background" Value="#EBEEF2" />
+      <Setter Property="Foreground" Value="#28303C" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected">
+      <Setter Property="Background" Value="#E5F3FF" />
+      <Setter Property="Foreground" Value="#28303C" />
+    </Style>
+
+    <!-- 商店 APP 列表项：深字，悬停浅底 -->
+    <Style Selector="ListBoxItem">
+      <Setter Property="Foreground" Value="#28303C" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover">
+      <Setter Property="Background" Value="#EBEEF2" />
+    </Style>
+
+    <Style Selector="TextBox">
+      <Setter Property="Foreground" Value="#28303C" />
+      <Setter Property="Background" Value="#FFFFFF" />
+    </Style>
+  </Application.Styles>
+</Application>
