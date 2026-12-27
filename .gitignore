@@ -1,0 +1,46 @@
+# ---- 构建产物 ----
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.pdb
+*.dll
+*.exe
+*.7z
+*.zip
+*.iso
+
+# ---- 本地 / 运行时数据 ----
+*.log
+*.bak
+*.bak-*
+settings.bak-*.json
+config/cache/
+config/Sound/
+downloads.json
+playback-state.json
+player.log
+videos.json
+local-dirs.json
+playlists.json
+search-history.json
+
+# ---- 版权系统字体（不随仓库分发，运行时从系统提取或按 font-sources.json 下载）----
+config/fonts/msyh.ttc
+config/fonts/simkai.ttf
+config/fonts/STCAIYUN.TTF
+
+# ---- 大体积第三方 / 运行时 / 备份 / 临时目录 ----
+native/
+pwsh/
+pwsh-min/
+refs/
+Output/
+backup/
+backups/
+_backups/
+menu-compare/
+.buildtmp/
+trim-check/
+test-audio/
