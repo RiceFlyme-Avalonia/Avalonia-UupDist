@@ -92,6 +92,25 @@ Avalonia-UupDist/
 - 请仅对合法获取、拥有授权的 Windows 镜像与组件进行操作，遵守微软许可条款与当地法律法规；本项目不提供任何盗版系统或激活能力。
 - 第三方工具、脚本与参考项目（DISM、wimlib、aria2c、tiny11builder、MSMG ToolKit、Dism++ 等）版权归各自权利人所有。
 
-## 许可
 
-本仓库源码默认保留所有权利（All Rights Reserved）。欢迎学习、参考与交流；未经作者书面许可，请勿整体转载、二次发布或用于商业用途。
+<!-- SCREENSHOTS:START -->
+## 界面预览
+
+### 在线 UUP 制作
+
+![在线 UUP 制作](docs/screenshots/01-uup.png)
+
+### LTSC 补丁更新
+
+![LTSC 补丁更新](docs/screenshots/02-ltsc.png)
+
+### 系统安装
+
+![系统安装](docs/screenshots/03-install.png)
+
+<!-- SCREENSHOTS:END -->
+
+## 许可
+本项目基于 [MIT License](LICENSE) 开源，版权所有 © 2026 RiceFlyme。
+
+> 第三方组件（如 Avalonia 等 NuGet 依赖）遵循其各自许可证，具体以各依赖包内的 LICENSE 为准。

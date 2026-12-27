@@ -1,0 +1,117 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（不含 v）；留空则读取 csproj 的 <Version>'
+        required: false
+        type: string
+      publish:
+        description: '构建后发布到 GitHub Release（关闭则仅上传构建产物 artifact，不影响正式 Release）'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  REPO: 'Avalonia-UupDist'
+  EXE: 'UupDist.exe'
+  CN_NAME: 'UUP 系统分发工具'
+  KIND: 'simple'
+  ROOT_CONFIG: 'settings.json'
+  CSPROJ: 'UupDist.csproj'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = '${{ github.event.inputs.version }}'
+          if (-not $v -and '${{ github.ref_type }}' -eq 'tag') {
+            $v = ('${{ github.ref_name }}' -replace '^v', '')
+          }
+          if (-not $v) {
+            [xml]$csproj = Get-Content -LiteralPath '${{ env.CSPROJ }}' -Raw
+            $v = @($csproj.Project.PropertyGroup.Version | Where-Object { $_ })[0]
+          }
+          $v = "$v".Trim()
+          if ($v -notmatch '^\d+(\.\d+){1,3}$') { throw "版本号格式无效：$v" }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Version=$v"
+
+      - name: Build package
+        shell: pwsh
+        run: |
+          ./ci/build-release.ps1 `
+            -Repo '${{ env.REPO }}' `
+            -Exe '${{ env.EXE }}' `
+            -Version '${{ steps.ver.outputs.version }}' `
+            -Kind '${{ env.KIND }}' `
+            -RootConfig '${{ env.ROOT_CONFIG }}' `
+            -Csproj '${{ env.CSPROJ }}' `
+            -CnName '${{ env.CN_NAME }}'
+
+      - name: Locate zip
+        id: zip
+        shell: pwsh
+        run: |
+          $z = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'avbuild') -Filter '${{ env.REPO }}-v*-win-x64.zip' |
+               Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $z) { throw '未找到构建 zip' }
+          "path=$($z.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host $z.FullName
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.REPO }}-v${{ steps.ver.outputs.version }}-win-x64
+          path: ${{ steps.zip.outputs.path }}
+          if-no-files-found: error
+
+      - name: Publish Release
+        if: ${{ github.ref_type == 'tag' || github.event.inputs.publish == 'true' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $tag = "v${{ steps.ver.outputs.version }}"
+          $zip = '${{ steps.zip.outputs.path }}'
+          $notes = Join-Path $env:RUNNER_TEMP 'avbuild\release-notes.md'
+          $title = "${{ env.CN_NAME }} $tag"
+          $repo = '${{ github.repository }}'
+
+          $exists = $false
+          try {
+            & gh release view $tag --repo $repo 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) { $exists = $true }
+          } catch { $exists = $false }
+
+          if ($exists) {
+            Write-Host "Release $tag 已存在，覆盖同名资产并更新说明"
+            gh release upload $tag $zip --repo $repo --clobber
+            gh release edit $tag --repo $repo --title $title --notes-file $notes
+          }
+          else {
+            Write-Host "创建 Release $tag"
+            gh release create $tag $zip --repo $repo --title $title --notes-file $notes --target main
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'gh release 发布失败' }
