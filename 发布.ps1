@@ -29,6 +29,8 @@
 .PARAMETER CopyExe
     仅复制 exe：结束同名残留进程后跳过压缩，只把桌面发布文件夹里的单个 exe
     覆盖到 D:\SoftwareDir\其它套装\UUP系统分发 同名 exe（不清空、不同步目录其他内容）。
+.PARAMETER IncludePwsh
+    把套装根 pwsh-min（缺失时回退工程 config\pwsh）复制到发布目录 exe 同级 pwsh-min\ 并打入 7z，用于 PE 自包含单包。默认关闭：套装根共享一份，由程序父目录查找链命中，不重复打包。
 #>
 
 param(
@@ -36,6 +38,7 @@ param(
     [switch]$Publish,
     [switch]$Compress,
     [switch]$CopyExe,
+    [switch]$IncludePwsh,
     [string]$Version,
     [string]$Runtime = 'win-x64',
     [switch]$NoTrim,
@@ -64,10 +67,13 @@ $ProcessNames = @('UupDist')
 $SettingsName   = 'settings.json'
 $DefaultSettings = Join-Path $ProjectDir $SettingsName
 
-# ---------- 携带 PowerShell 运行时（PE 无系统 PS 时兜底；工程根 config\pwsh 存在才拷贝） ----------
-$PwshSrc = Join-Path $ProjectDir 'config\pwsh'
-# 共享运行时方案：pwsh-min 统一放套装根（父目录），由程序 PwshHost 查找链解析；默认不逐工程拷贝，避免每个 7z/套装子目录重复约 116MB。需要单包内置时改为 $true。
-$BundlePwsh = $false
+# ---------- PE 精简 PowerShell 运行时 pwsh-min（PE 无系统 powershell/pwsh 时兜底） ----------
+# 默认共享：pwsh-min 统一放套装根 $PackDir\pwsh-min（各工具子目录的“父目录”命中 PwshHost 查找链），
+#   不逐工程复制，避免每个 7z / 套装子目录重复约 116MB。
+# -IncludePwsh：复制到发布目录 exe 同级的 pwsh-min\ 并随单个 7z 自包含分发；套装根仍只保留一份共享副本。
+# 旧工程内携带目录 config\pwsh 仅作回退源（程序也兼容 <目录>\pwsh\pwsh.exe）。
+$PwshLegacySrc = Join-Path $ProjectDir 'config\pwsh'
+$PwshFolder    = 'pwsh-min'
 
 # ---------- 压缩打包目标（对齐播放器/工具箱） ----------
 $SevenZip   = 'C:\Program Files\7-Zip\7z.exe'
@@ -101,17 +107,36 @@ function Ensure-DefaultSettings {
     }
 }
 
-# 携带工程内精简 PowerShell 运行时：仅当工程根 config\pwsh 存在时递归拷贝到目标目录（不清空目标）。
+# PE 运行时处理：默认共享不复制，仅探测套装根 pwsh-min 并提示；-IncludePwsh 时复制到目标目录 exe 同级 pwsh-min\。
 function Ensure-Pwsh {
     param([string]$Dir)
-    # 默认走套装根共享运行时，不逐工程拷贝；$BundlePwsh=$true 时才把工程内 config\pwsh 带入目标目录。
-    if (-not $BundlePwsh) { return }
-    if (-not (Test-Path -LiteralPath $Dir)) { return }
-    if (-not (Test-Path -LiteralPath $PwshSrc)) { return }
-    $dst = Join-Path $Dir 'config\pwsh'
-    Write-Host "  ✓ 带入携带 PowerShell 运行时: config\pwsh" -ForegroundColor DarkGray
-    & C:\Windows\System32\robocopy.exe "$PwshSrc" "$dst" /E /NFL /NDL /NJH /NJS | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw "robocopy 携带 pwsh 失败，退出码 $LASTEXITCODE" }
+    if (-not $Dir -or -not (Test-Path -LiteralPath $Dir)) { return }
+
+    $shared = Join-Path $PackDir $PwshFolder
+    $source = $null
+    if (Test-Path -LiteralPath (Join-Path $shared 'pwsh.exe')) { $source = $shared }
+    elseif (Test-Path -LiteralPath (Join-Path $PwshLegacySrc 'pwsh.exe')) { $source = $PwshLegacySrc }
+
+    if (-not $IncludePwsh) {
+        if ($source) {
+            Write-Host "  ✓ PE 共享运行时就绪：$source（父目录查找链命中，不重复打包）" -ForegroundColor DarkGray
+        }
+        else {
+            Write-Host "  ! 未找到套装根 pwsh-min；PE 无系统 PowerShell 时将降级原生 WMI。需要单包内置请加 -IncludePwsh" -ForegroundColor DarkYellow
+        }
+        return
+    }
+
+    if (-not $source) {
+        throw "未找到 pwsh-min：已查找 $shared 与 $PwshLegacySrc。请先把精简 PowerShell 7 放到套装根 pwsh-min，或确认工程 config\pwsh 存在。"
+    }
+
+    $dst = Join-Path $Dir $PwshFolder
+    if ($source -ieq $dst) { return }
+    Write-Host "  ✓ 内置 PE 运行时 pwsh-min -> $dst" -ForegroundColor DarkGray
+    & C:\Windows\System32\robocopy.exe "$source" "$dst" /E /NFL /NDL /NJH /NJS | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy 复制 pwsh-min 失败，退出码 $LASTEXITCODE" }
+    if (-not (Test-Path -LiteralPath (Join-Path $dst 'pwsh.exe'))) { throw "pwsh-min 复制后缺少 pwsh.exe：$dst" }
 }
 
 # ---------- 版本号同步：-Version 传入后回写程序集版本(csproj)；本工具无状态栏版本标签 ----------
@@ -142,7 +167,8 @@ if (-not $Debug -and -not $Publish -and -not $Compress -and -not $CopyExe) {
     Write-Host '  pwsh .\发布.ps1 -Debug      # Debug 干净重建'
     Write-Host '  pwsh .\发布.ps1 -Publish    # Release 单文件发布到桌面'
     Write-Host '  pwsh .\发布.ps1 -Compress   # 极限压缩桌面目录到 .7z + 镜像转移到其它套装目录'
-    Write-Host '  pwsh .\发布.ps1 -CopyExe    # 仅复制 exe（结束进程→跳过压缩→覆盖套装目录同名 exe，不同步其他文件）'
+Write-Host '  pwsh .\发布.ps1 -CopyExe    # 仅复制 exe（结束进程→跳过压缩→覆盖套装目录同名 exe，不同步其他文件）'
+    Write-Host '  可选 -IncludePwsh          # 把 pwsh-min 内置进发布目录/7z（PE 自包含，约+116MB；默认共享套装根一份）'
     Write-Host '  版本号：搭配 -Debug/-Publish 加 -Version 1.0.9（或 v1.0.9），同步程序集版本' -ForegroundColor DarkGray
     Write-Host '  可选：-Runtime win-x86|win-arm64  -NoTrim  -Kill  -Smoke' -ForegroundColor DarkGray
     exit 0
@@ -185,7 +211,6 @@ if ($Publish) {
     }
     New-Item -ItemType Directory -Path $PublishDir -Force | Out-Null
     Ensure-DefaultSettings $PublishDir
-    Ensure-Pwsh $PublishDir
 
     # ---------- 组装发布参数 ----------
     $publishArgs = @(
@@ -236,6 +261,9 @@ if ($Publish) {
         }
         Start-Sleep -Milliseconds 400
     }
+
+    # ---------- PE 运行时：publish 完成后再处理（默认仅探测提示；-IncludePwsh 内置到发布目录） ----------
+    Ensure-Pwsh $PublishDir
 
     # ---------- 体积统计 ----------
     $exeSize = (Get-Item -LiteralPath $exe).Length / 1MB
@@ -301,7 +329,13 @@ if ($Compress) {
 
     # 确保打包目录带默认配置：缺 settings.json 时从工程预置补；已存在则保留
     Ensure-DefaultSettings $srcDir
-    Ensure-Pwsh $srcDir
+    # 回退到套装目录打包时，不向套装子目录写入重复 pwsh-min（套装根已有共享副本）；PE 自包含包请先 -Publish 再 -Compress。
+    if ($IncludePwsh -and $srcDir -eq $TargetDir) {
+        Write-Host "  ! 当前从套装目录回退打包，已跳过向套装子目录内置 pwsh-min；如需 PE 自包含 7z，请先执行 -Publish 再 -Compress。" -ForegroundColor DarkYellow
+    }
+    else {
+        Ensure-Pwsh $srcDir
+    }
 
     # 剔除调试符号（pdb 不进归档、不随包交付）
     Get-ChildItem -LiteralPath $srcDir -Recurse -Filter '*.pdb' -ErrorAction SilentlyContinue |
@@ -319,8 +353,7 @@ if ($Compress) {
         Write-Step "覆盖 $PublishDir 的 $PublishExe -> $TargetDir（不清空目标）"
         & C:\Windows\System32\robocopy.exe "$PublishDir" "$TargetDir" "$PublishExe" /NFL /NDL /NJH /NJS | Out-Null
 
-        # 携带运行时同步到套装目录（工程根 config\pwsh 存在才带）
-        Ensure-Pwsh $TargetDir
+        # 套装统一使用套装根共享 pwsh-min，不向各工程子目录复制运行时（避免每份重复约 116MB）。
         if ($LASTEXITCODE -ge 8) { throw "robocopy 失败，退出码 $LASTEXITCODE" }
 
         # 配置兜底：套装目录缺 settings.json 才从发布目录补；已存在保留不覆盖
